@@ -91,7 +91,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void openPort(UsbSerialDriver driver) {
         try {
-            var conn = usbManager.openDevice(driver.getDevice());
+            android.hardware.usb.UsbDeviceConnection conn = usbManager.openDevice(driver.getDevice());
             serialPort = driver.getPorts().get(0);
             serialPort.open(conn);
             serialPort.setParameters(MeterProtocol.BAUD_RATE, UsbSerialPort.DATABITS_8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE);
