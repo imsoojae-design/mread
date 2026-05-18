@@ -8,7 +8,7 @@
     <EditText android:id="@+id/etHex"
         android:layout_width="match_parent" android:layout_height="100dp"
         android:hint="68 0F 0F 68 08 01 78 0F ..."
-        android:hintTextColor="@color/muted" android:textColor="@color/text_color"
+        android:textColor="@color/text_color"
         android:background="@drawable/bg_card" android:padding="14dp"
         android:fontFamily="monospace" android:textSize="13sp"
         android:gravity="top" android:inputType="text"/>
