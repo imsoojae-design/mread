@@ -83,38 +83,50 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void connectUsb() {
-        Map<String, UsbDevice> deviceList = usbManager.getDeviceList();
-        if (deviceList.isEmpty()) {
-            addLog("USB 장치 없음 — OTG 연결 확인", "ERR");
-            return;
-        }
-        for (UsbDevice dev : deviceList.values()) {
-            addLog("USB감지: " + dev.getProductName()
-                + " VID=" + dev.getVendorId()
-                + " PID=" + dev.getProductId(), "WARN");
-        }
+    // CH340 드라이버 직접 등록
+    com.hoho.android.usbserial.driver.ProbeTable customTable =
+        new com.hoho.android.usbserial.driver.ProbeTable();
+    customTable.addProduct(0x1A86, 0x7523,
+        com.hoho.android.usbserial.driver.Ch34xSerialDriver.class);
+    customTable.addProduct(0x1A86, 0x5523,
+        com.hoho.android.usbserial.driver.Ch34xSerialDriver.class);
 
-        List<UsbSerialDriver> drivers =
-            UsbSerialProber.getDefaultProber().findAllDrivers(usbManager);
-        if (drivers.isEmpty()) {
-            addLog("지원 드라이버 없음 — VID/PID 확인 필요", "ERR");
-            return;
-        }
+    com.hoho.android.usbserial.driver.UsbSerialProber prober =
+        new com.hoho.android.usbserial.driver.UsbSerialProber(customTable);
 
-        UsbDevice dev = drivers.get(0).getDevice();
-        addLog("드라이버 발견: " + dev.getProductName()
-            + " VID=" + dev.getVendorId()
-            + " PID=" + dev.getProductId(), "OK");
-
-        if (!usbManager.hasPermission(dev)) {
-            PendingIntent pi = PendingIntent.getBroadcast(this, 0,
-                new Intent(ACTION_USB_PERMISSION), PendingIntent.FLAG_IMMUTABLE);
-            usbManager.requestPermission(dev, pi);
-            addLog("USB 권한 요청 중...", "INFO");
-            return;
-        }
-        openPort(drivers.get(0));
+    Map<String, UsbDevice> deviceList = usbManager.getDeviceList();
+    if (deviceList.isEmpty()) {
+        addLog("USB 장치 없음", "ERR");
+        return;
     }
+    for (UsbDevice dev : deviceList.values()) {
+        addLog("USB: " + dev.getProductName()
+            + " VID=0x" + Integer.toHexString(dev.getVendorId()).toUpperCase()
+            + " PID=0x" + Integer.toHexString(dev.getProductId()).toUpperCase(), "WARN");
+    }
+
+    List<UsbSerialDriver> drivers = prober.findAllDrivers(usbManager);
+    if (drivers.isEmpty()) {
+        // 기본 프로버도 시도
+        drivers = UsbSerialProber.getDefaultProber().findAllDrivers(usbManager);
+    }
+    if (drivers.isEmpty()) {
+        addLog("드라이버 없음 — CH340 VID/PID 직접 매핑 실패", "ERR");
+        return;
+    }
+
+    UsbDevice dev = drivers.get(0).getDevice();
+    addLog("드라이버 발견: " + dev.getProductName(), "OK");
+
+    if (!usbManager.hasPermission(dev)) {
+        PendingIntent pi = PendingIntent.getBroadcast(this, 0,
+            new Intent(ACTION_USB_PERMISSION), PendingIntent.FLAG_IMMUTABLE);
+        usbManager.requestPermission(dev, pi);
+        addLog("권한 요청 중...", "INFO");
+        return;
+    }
+    openPort(drivers.get(0));
+}
 
     private void openPort(UsbSerialDriver driver) {
         try {
